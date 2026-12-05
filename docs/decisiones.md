@@ -127,7 +127,7 @@ Decisiones conscientes de no resolver ahora, porque no hacían falta para este a
 | Eventos | No hay | Cuando otros sistemas necesiten enterarse de los movimientos | Outbox pattern + Kafka o RabbitMQ |
 | Conciliación | Solo en los tests | En producción | Job nocturno que compare saldos contra el ledger |
 | Claves de idempotencia | Se guardan para siempre | Cuando la tabla pese | Purgar las de más de N días |
-| Rate limit | Primera IP de `X-Forwarded-For`, que el cliente puede falsificar | Antes de exponerlo a tráfico real | Usar la IP que agrega el balanceador de Google, o Cloud Armor |
+| Rate limit | Por IP, tomando la que agrega el proxy de Google | Si aparece abuso desde muchas IPs | Cloud Armor, o un límite por API key |
 | Retenciones | `held_amount` existe pero no se usa | Si aparecen pagos en dos pasos | Endpoints de autorizar y capturar |
 
 ---

@@ -31,11 +31,23 @@ async def require_idempotency_key(
 
 
 def client_identifier(request: Request) -> str:
-    # En Cloud Run el balanceador de Google agrega la IP real a X-Forwarded-For.
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+    """IP del cliente para el rate limit, sin confiar en lo que manda el propio cliente.
+
+    Cada proxy agrega una IP al *final* de X-Forwarded-For; lo que viene antes lo puede
+    escribir cualquiera. Con N proxies de confianza, la IP real es la N-ésima desde la
+    derecha. Si el header tiene menos entradas de las esperadas, no se usa.
+    """
+    peer = request.client.host if request.client else "unknown"
+    hops = get_settings().trusted_proxy_count
+    if hops == 0:
+        return peer
+    hosts = [
+        host.strip()
+        for header in request.headers.getlist("x-forwarded-for")
+        for host in header.split(",")
+        if host.strip()
+    ]
+    return hosts[-hops] if len(hosts) >= hops else peer
 
 
 def idempotent_response(result: IdempotentResult) -> JSONResponse:

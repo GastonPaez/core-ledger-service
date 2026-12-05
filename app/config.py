@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +25,9 @@ class Settings(BaseSettings):
 
     # Control operativo
     rate_limit_per_minute: int = 120  # 0 = desactivado
+    # Cuántos proxies de confianza agregan una IP al final de X-Forwarded-For.
+    # 0 = ignorar el header (local). Cloud Run = 1. Detrás de un balanceador externo de GCP = 2.
+    trusted_proxy_count: int = Field(default=0, ge=0)
     idempotency_lock_ttl_ms: int = 30_000
     idempotency_wait_timeout_s: float = 10.0
     idempotency_poll_interval_s: float = 0.05

@@ -52,7 +52,7 @@ Esa separación es lo que permite que la clave de idempotencia y los asientos co
 
 Tomando como ejemplo `POST /v1/transfers`:
 
-1. **Middleware de rate limit** (`main.py`). Solo aplica a rutas `/v1/`. Hace `INCR` en Redis con una ventana de un minuto por IP. Si Redis no responde, deja pasar.
+1. **Middleware de rate limit** (`main.py`). Solo aplica a rutas `/v1/`. Hace `INCR` en Redis con una ventana de un minuto por IP. Si Redis no responde, deja pasar. La IP se explica más abajo, en "De dónde sale la IP del cliente".
 2. **Dependencias** (`api/deps.py`). Si hay `API_KEY` configurada, compara el header `X-API-Key` en tiempo constante. Después exige una `Idempotency-Key` de 1 a 255 caracteres.
 3. **Validación** (`schemas.py`). Pydantic rechaza montos que llegan como `float`, campos de más, monedas que no están soportadas y transferencias de una cuenta a sí misma. Los montos se redondean a 4 decimales.
 4. **Idempotencia** (`idempotency.py`). Se toma el lock en Redis, se abre la transacción, se inserta la clave y se corre el caso de uso adentro de un savepoint. Está explicado en detalle en [idempotencia-y-concurrencia.md](idempotencia-y-concurrencia.md).
@@ -77,6 +77,25 @@ Los errores de validación de FastAPI se reformatean a esa misma forma, con `cod
 - `pool_pre_ping` y `pool_recycle=300`, porque Neon cierra conexiones inactivas cuando suspende el cómputo.
 - `db.py` acepta la URL tal como la da Neon y la adapta: cambia el driver a `asyncpg`, traduce `sslmode` y, si el host tiene `-pooler`, apaga la caché de prepared statements, que no funciona detrás de PgBouncer en modo transacción.
 
+## De dónde sale la IP del cliente
+
+En Cloud Run la app no ve la IP del cliente: la conexión le llega desde el proxy de Google. La IP real viene en el header `X-Forwarded-For`, pero ese header es una lista a la que cada proxy le **agrega** una IP al final. Lo que hay antes lo puede escribir el propio cliente:
+
+```text
+X-Forwarded-For: 6.6.6.6, 7.7.7.7, 203.0.113.7
+                 └─ inventadas ──┘  └─ la agregó Google
+```
+
+Si el rate limit tomara la primera IP, alcanzaría con mandar una distinta en cada request para no tener límite. Por eso `client_identifier()` cuenta desde la derecha, según cuántos proxies de confianza hay delante, configurado con `TRUSTED_PROXY_COUNT`:
+
+| Entorno | `TRUSTED_PROXY_COUNT` | IP que usa |
+|---|---|---|
+| Local / Docker Compose | `0` | La de la conexión. El header se ignora. |
+| Cloud Run | `1` | La última de la lista |
+| Cloud Run detrás de un balanceador externo de GCP | `2` | La anteúltima, porque el balanceador agrega la suya al final |
+
+Si el header trae menos entradas de las esperadas, no se usa, y la app toma la IP de la conexión. Por la misma razón, uvicorn corre sin `--proxy-headers`: con `--forwarded-allow-ips='*'` tomaba la primera IP del header, que es justamente la que se puede falsificar.
+
 ## Qué pasa si Redis no está
 
 | Pieza | Con Redis | Sin Redis |
@@ -90,6 +109,6 @@ La CI corre toda la suite en los dos modos.
 
 ## Limitaciones conocidas
 
-- **El rate limit usa la primera IP de `X-Forwarded-For`.** Ese valor lo puede mandar el cliente, así que alguien que quiera saltear el límite puede falsificarlo. En Cloud Run, la IP confiable es la que agrega el balanceador de Google al final de la lista. Para una demo alcanza, pero en producción habría que tomar la última IP o poner un balanceador con Cloud Armor adelante.
+- **El rate limit es por IP y nada más.** Alguien con muchas IPs (una botnet, proxies rotativos) puede repartir sus requests entre ellas. Para eso haría falta Cloud Armor o un límite por API key.
 - **Una sola cuenta de settlement por moneda.** Todos los depósitos en ARS bloquean la misma fila. Con mucho volumen eso se vuelve un cuello de botella (ver [decisiones.md](decisiones.md)).
 - **`held_amount` existe pero no se usa todavía.** Está pensado para retenciones o autorizaciones en dos pasos.

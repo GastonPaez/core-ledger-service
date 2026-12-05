@@ -2,10 +2,13 @@
 
 import uuid
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
+from starlette.requests import Request
 
+from app.api import deps
 from app.db import normalize_database_url
 from app.idempotency import request_fingerprint
 from app.schemas import DepositRequest, TransferRequest
@@ -106,3 +109,46 @@ class TestDatabaseUrl:
         url, args = normalize_database_url("postgresql+asyncpg://ledger:ledger@db:5432/ledger")
         assert url == "postgresql+asyncpg://ledger:ledger@db:5432/ledger"
         assert args == {}
+
+
+class TestClientIdentifier:
+    """El rate limit no debe poder esquivarse falsificando X-Forwarded-For."""
+
+    @staticmethod
+    def _identify(
+        monkeypatch: pytest.MonkeyPatch, hops: int, *forwarded: str, peer: str = "10.0.0.9"
+    ) -> str:
+        monkeypatch.setattr(deps, "get_settings", lambda: SimpleNamespace(trusted_proxy_count=hops))
+        headers = [(b"x-forwarded-for", value.encode()) for value in forwarded]
+        request = Request({"type": "http", "headers": headers, "client": (peer, 5000)})
+        return deps.client_identifier(request)
+
+    def test_without_trusted_proxies_the_header_is_ignored(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        assert self._identify(monkeypatch, 0, "1.2.3.4") == "10.0.0.9"
+
+    def test_cloud_run_uses_the_ip_appended_by_google(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        assert self._identify(monkeypatch, 1, "203.0.113.7") == "203.0.113.7"
+
+    def test_spoofed_entries_before_the_real_ip_are_ignored(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        assert self._identify(monkeypatch, 1, "6.6.6.6, 7.7.7.7, 203.0.113.7") == "203.0.113.7"
+
+    def test_two_proxies_take_the_second_from_the_right(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        ip = self._identify(monkeypatch, 2, "6.6.6.6, 203.0.113.7, 130.211.0.1")
+        assert ip == "203.0.113.7"
+
+    def test_repeated_headers_are_combined(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        assert self._identify(monkeypatch, 1, "6.6.6.6", "203.0.113.7") == "203.0.113.7"
+
+    def test_missing_or_short_header_falls_back_to_peer(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        assert self._identify(monkeypatch, 1) == "10.0.0.9"
+        assert self._identify(monkeypatch, 2, "203.0.113.7") == "10.0.0.9"

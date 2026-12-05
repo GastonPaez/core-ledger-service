@@ -6,11 +6,13 @@ Los bugs que más me preocupan en un ledger no aparecen con un request a la vez.
 
 | Archivo | Qué prueba | Necesita base |
 |---|---|---|
-| `tests/test_unit.py` | Validación de montos y monedas, hash de idempotencia, normalización de URLs | No |
+| `tests/test_unit.py` | Validación de montos y monedas, hash de idempotencia, normalización de URLs, IP del cliente para el rate limit | No |
 | `tests/test_api.py` | Cada endpoint, los errores, las reversas, la paginación y las reglas de la base | Sí |
 | `tests/test_concurrency.py` | Doble gasto, reintentos simultáneos, deadlocks, carreras | Sí |
 
-Son 45 tests en total.
+Son 51 tests en total.
+
+Entre los unitarios hay uno que manda un `X-Forwarded-For` con IPs inventadas adelante (`6.6.6.6, 7.7.7.7, 203.0.113.7`) y verifica que el rate limit use la IP real, no las falsas.
 
 ## Por qué contra Postgres real y no con mocks
 

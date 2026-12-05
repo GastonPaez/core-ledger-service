@@ -76,7 +76,7 @@ jobs:
             --memory 512Mi \
             --concurrency 40 \
             --cpu-boost \
-            --set-env-vars "ENVIRONMENT=production,DB_POOL_SIZE=5,DB_MAX_OVERFLOW=5,RATE_LIMIT_PER_MINUTE=120" \
+            --set-env-vars "ENVIRONMENT=production,DB_POOL_SIZE=5,DB_MAX_OVERFLOW=5,RATE_LIMIT_PER_MINUTE=120,TRUSTED_PROXY_COUNT=1" \
             --set-secrets "DATABASE_URL=database-url:latest,REDIS_URL=redis-url:latest,API_KEY=api-key:latest" \
             --quiet
 
