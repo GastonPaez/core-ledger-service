@@ -143,7 +143,7 @@ La forma clásica de autenticar GitHub Actions contra Google es crear una clave 
 Con WIF no hay ninguna clave:
 
 1. GitHub emite un token OIDC firmado para ese job puntual. El token dice de qué repo, rama y workflow viene.
-2. Google valida la firma contra el emisor de GitHub y revisa la condición `assertion.repository == 'GastonPaez/tu-repo'`.
+2. Google valida la firma contra el emisor de GitHub y revisa la condición.
 3. Si coincide, entrega credenciales temporales de `ledger-deployer`, que duran alrededor de una hora.
 
 Un fork del repo genera tokens con otro `repository`, así que Google los rechaza.
