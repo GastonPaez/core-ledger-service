@@ -120,4 +120,4 @@ mypy corre en modo strict: no se permiten funciones sin tipos ni `Any` implícit
 
 - **Carga sostenida.** Los tests prueban corrección bajo concurrencia, no rendimiento. Una prueba de carga con k6 o Locust contra un entorno dedicado sería el paso siguiente.
 - **Fallas a mitad de camino**, como que se corte la conexión justo entre el `UPDATE` y el `COMMIT`. Postgres garantiza la atomicidad, pero no hay un test que lo provoque a propósito.
-- **Tests contra producción.** Los tests de estrés corren en la CI, nunca contra el entorno desplegado. Eso mantiene el costo en cero y evita ensuciar datos reales.
+- **Tests contra producción.** Los tests de estrés corren en la CI, nunca contra el entorno desplegado.
