@@ -146,7 +146,7 @@ En GitHub Actions la suite corre dos veces: con Redis y sin Redis.
 
 ## Deploy
 
-Corre gratis en Google Cloud Run, con Postgres en Neon, Redis en Upstash y CI/CD en GitHub Actions. La autenticación con Google es por Workload Identity Federation, así que no hay claves JSON guardadas en ningún lado. Cada push a `main` que pasa la CI construye la imagen, aplica las migraciones y despliega.
+Corre Google Cloud Run, con Postgres en Neon, Redis en Upstash y CI/CD en GitHub Actions. La autenticación con Google es por Workload Identity Federation, así que no hay claves JSON guardadas en ningún lado. Cada push a `main` que pasa la CI construye la imagen, aplica las migraciones y despliega.
 
 El paso a paso está en [DEPLOY.md](DEPLOY.md).
 
