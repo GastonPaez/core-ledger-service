@@ -2,7 +2,7 @@
 
 Cómo está montado el servicio en producción y por qué. Los comandos para armarlo están en [DEPLOY.md](../DEPLOY.md); acá está el diseño.
 
-El objetivo era que costara cero sin resignar nada que en una empresa se consideraría básico: deploy automático, migraciones versionadas, secretos fuera del código y nada de claves de larga duración.
+Deploy automático, migraciones versionadas, secretos fuera del código y nada de claves de larga duración.
 
 ## Infraestructura
 
