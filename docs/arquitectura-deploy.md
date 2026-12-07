@@ -38,9 +38,9 @@ flowchart TB
 
 | Pieza | Servicio | Por qué ese |
 |---|---|---|
-| API | Cloud Run | Escala a cero, cobra por uso y el free tier es permanente, no una prueba de 12 meses |
-| Postgres | Neon | Postgres de verdad (triggers, `FOR UPDATE`, constraints diferidos), gratis y sin tarjeta |
-| Redis | Upstash | Redis por TLS con plan gratis. Está en la misma región que Cloud Run. |
+| API | Cloud Run | Escala a cero, cobra por uso |
+| Postgres | Neon | Postgres de verdad (triggers, `FOR UPDATE`, constraints diferidos) |
+| Redis | Upstash | Redis por TLS. Está en la misma región que Cloud Run. |
 | Imágenes | Artifact Registry | Está en la misma red que Cloud Run y tiene limpieza automática |
 | Secretos | Secret Manager | Cloud Run los inyecta como variables de entorno sin que pasen por el repo |
 
@@ -158,16 +158,6 @@ Un fork del repo genera tokens con otro `repository`, así que Google los rechaz
 | `DATABASE_URL_DIRECT` (Neon direct) | GitHub environment secret | El job de deploy, para correr Alembic |
 
 Ninguno pasa por el repo ni por la imagen Docker. El deploy referencia la versión `latest` de cada secreto, así que para rotar uno alcanza con agregar una versión y volver a desplegar.
-
-## Control de costos
-
-| Riesgo | Qué lo limita |
-|---|---|
-| Que alguien sature la URL | `max-instances 1` y el rate limit por IP |
-| Que se acumulen imágenes | La política de limpieza deja las últimas 3 (cerca de 450 MB de los 500 MB gratis) |
-| Que se acumulen versiones de secretos | Destruir las versiones viejas al rotar (el límite es 6 activas) |
-| Que suba el gasto sin enterarte | Alerta de presupuesto de USD 1 al 50, 90 y 100 % |
-| Que Neon o Upstash se pasen del plan | No cobran: dejan de responder. Si se cae Redis, la API sigue funcionando. |
 
 ## Rollback
 
