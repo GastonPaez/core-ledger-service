@@ -132,15 +132,4 @@ Decisiones conscientes de no resolver ahora, porque no hacían falta para este a
 
 ---
 
-## 10. Infraestructura gratuita
-
-**Contexto.** Quería que el proyecto se pudiera ver funcionando sin pagar nada, y que la forma de desplegarlo fuera la misma que usaría en un trabajo.
-
 **Decisión.** Cloud Run, Neon, Upstash y GitHub Actions, con Workload Identity Federation y secretos en Secret Manager. El detalle está en [arquitectura-deploy.md](arquitectura-deploy.md).
-
-**Descarté:**
-- *Render o Railway.* Más simples, pero sus planes gratis cambian seguido, suspenden servicios inactivos o tienen límites de horas.
-- *AWS.* El free tier de RDS y EC2 dura 12 meses y es fácil pasarse sin darse cuenta.
-- *Oracle Cloud Always Free.* Generoso, pero es una VM que hay que mantener: parches, Docker y certificados.
-
-**Costo.** Arranque en frío de unos segundos, y dependencia de tres proveedores distintos.
