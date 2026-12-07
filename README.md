@@ -160,7 +160,6 @@ En [`docs/`](docs/README.md) está el detalle de cada parte:
 - [Idempotencia y concurrencia](docs/idempotencia-y-concurrencia.md)
 - [Arquitectura de deploy](docs/arquitectura-deploy.md)
 - [Testing](docs/testing.md)
-- [Decisiones de diseño](docs/decisiones.md)
 
 ## Si tuviera que escalarlo
 
